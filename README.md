@@ -1,26 +1,48 @@
 # Student Management AI Assistant
 
-An AI-powered Student Management Assistant that allows users to retrieve student information using natural-language queries.
+An AI-powered assistant that lets users retrieve student information using natural-language queries.
 
-This project demonstrates how an **AI Agent, Model Context Protocol (MCP), and REST API** work together to provide intelligent access to application data.
+Built with **ASP.NET Core Web API (C#)**, a **C# MCP Server**, and a **Python AI Agent**, this project demonstrates how an **AI Agent, Model Context Protocol (MCP), and a REST API** work together to give intelligent access to application data.
+
+---
 
 ## 1. Project Overview
 
-The Student Management AI Assistant allows users to ask questions about student records in natural language.
-
-Instead of manually searching through student records or calling API endpoints, users can simply ask the AI agent questions such as:
+Instead of manually calling API endpoints or searching through records, users can simply ask:
 
 - Show all students.
 - Find student with ID 101.
 - Show students from the CSE department.
 - Find students from the third year.
 - Display the email address of student 102.
+- How many students are there?
 
-The AI agent understands the request, selects the appropriate MCP tool, retrieves information through the REST API, and presents the result in natural language.
+The AI agent understands the request, selects the appropriate MCP tool, retrieves data through the REST API, and presents the result in a friendly format.
 
-## 2. Project Architecture
+## 2. Project Objectives
 
-The application follows this architecture:
+- Create a simple ASP.NET Core Web API with GET operations.
+- Create an MCP Server in C# and expose the API as MCP tools.
+- Develop a Python AI Agent and connect it to the MCP Server.
+- Understand the complete AI Agent → MCP → REST API workflow.
+
+## 3. Technology Stack
+
+| Component | Technology |
+|---|---|
+| Backend API | ASP.NET Core Web API |
+| Programming Language | C# |
+| MCP Server | C# MCP SDK (`ModelContextProtocol` NuGet package) |
+| AI Agent | Python |
+| AI Framework | OpenAI Agents SDK (`openai-agents`) |
+| Data Storage | In-memory C# `List<Student>` |
+| API Testing | Swagger / Postman |
+| MCP Testing | MCP Inspector |
+| Version Control | Git, GitHub |
+
+> **Note:** No database is required. Student records live in memory and **reset every time the API restarts**.
+
+## 4. System Architecture
 
 ```text
                   User
@@ -34,10 +56,14 @@ The application follows this architecture:
                     |
                     v
               MCP Server
-               (C#)
+                (C#)
                     |
                     v
           ASP.NET Core Web API
+                    |
+                    v
+          GET /api/students
+          GET /api/students/{id}
                     |
                     v
           In-Memory Student Data
@@ -46,32 +72,16 @@ The application follows this architecture:
 ### How It Works
 
 1. The user submits a question to the AI agent.
-2. The AI agent understands the user's request.
-3. The agent discovers and selects the appropriate MCP tool.
-4. The MCP client sends the tool request to the MCP server.
-5. The MCP server calls the corresponding REST API endpoint.
-6. The API retrieves student information from the in-memory data list.
-7. The API response is returned through the MCP server to the AI agent.
-8. The AI agent presents the information in a user-friendly format.
+2. The agent discovers the available MCP tools and selects the right one.
+3. The MCP client sends the tool request to the MCP server.
+4. The MCP server calls the matching REST API endpoint using `HttpClient`.
+5. The API reads the student data from the in-memory list.
+6. The response travels back through the MCP server to the agent.
+7. The agent presents the result in natural language.
 
-## 3. Technology Stack
+> **Important:** The MCP server never accesses student data directly. It always goes through the REST API.
 
-| Component | Technology |
-|---|---|
-| Backend API | ASP.NET Core Web API |
-| Programming Language | C# |
-| MCP Server | C# MCP SDK |
-| AI Agent | Python |
-| AI Framework | OpenAI Agents SDK |
-| Data Storage | In-Memory List |
-| API Testing | Swagger / Postman |
-| MCP Testing | MCP Inspector |
-
-**Note:** This project does not require a database. Student records are stored in an in-memory C# List. The sample data resets when the API application restarts.
-
-## 4. Student Data Model
-
-The application uses a Student model with the following properties:
+## 5. Student Data Model
 
 | Property | Data Type | Description |
 |---|---|---|
@@ -84,38 +94,33 @@ The application uses a Student model with the following properties:
 
 ### Sample Student Records
 
-| ID | Name | Department | Year |
-|---|---|---|---|
-| 101 | Arun | CSE | 3 |
-| 102 | Priya | ECE | 2 |
-| 103 | Ravi | IT | 4 |
-| 104 | Karthik | CSE | 3 |
-| 105 | Divya | ECE | 1 |
+| ID | Name | Email | Department | Year | Phone |
+|---|---|---|---|---|---|
+| 101 | Arun | arun@example.com | CSE | 3 | 9876543210 |
+| 102 | Priya | priya@example.com | ECE | 2 | 9876543211 |
+| 103 | Ravi | ravi@example.com | IT | 4 | 9876543212 |
+| 104 | Karthik | karthik@example.com | CSE | 3 | 9876543213 |
+| 105 | Divya | divya@example.com | ECE | 1 | 9876543214 |
 
-## 5. REST API Endpoints
+> Phone numbers above are dummy values for demonstration only.
 
-The initial version supports only GET operations.
+## 6. REST API Endpoints
+
+Version 1.0 supports GET operations only.
 
 | HTTP Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/students` | Retrieve all students |
-| GET | `/api/students/{id}` | Retrieve a student by ID |
+| GET | `/api/students/{id}` | Retrieve a student by ID (returns `404 Not Found` if the ID does not exist) |
 
 ### Example Requests
 
-**Get All Students**
-
 ```http
 GET /api/students
-```
-
-**Get Student by ID**
-
-```http
 GET /api/students/101
 ```
 
-### Example JSON Response
+### Example JSON Response (`GET /api/students/101`)
 
 ```json
 {
@@ -128,20 +133,25 @@ GET /api/students/101
 }
 ```
 
-## 6. MCP Server Tools
+## 7. MCP Server Tools
 
-The MCP server exposes the following tools:
+| Tool Name | Input | Description |
+|---|---|---|
+| `get_students` | none | Calls `GET /api/students` and returns all student records |
+| `get_student_by_id` | `id` (int) | Calls `GET /api/students/{id}` and returns one student |
 
-| Tool Name | Description |
-|---|---|
-| `get_students` | Retrieves all student records |
-| `get_student_by_id` | Retrieves student information using a student ID |
+- Both tools use `HttpClient` to call the REST API.
+- If the API is unreachable or the student is not found, the tool returns a clear, meaningful error message instead of crashing.
 
-These tools communicate with the ASP.NET Core Web API using HTTP requests.
+## 8. AI Agent Capabilities
 
-## 7. AI Agent Capabilities
+The Python agent (OpenAI Agents SDK) is responsible for:
 
-The Python-based AI agent allows users to interact with student information using natural language.
+- Understanding natural-language questions
+- Identifying the required operation
+- Selecting and executing the correct MCP tool
+- Processing the returned records
+- Generating a friendly natural-language response
 
 ### Supported Queries
 
@@ -150,12 +160,36 @@ The Python-based AI agent allows users to interact with student information usin
 | Show all students | Calls `get_students` |
 | Find student 101 | Calls `get_student_by_id` |
 | Show student 102 details | Calls `get_student_by_id` |
-| Find students from CSE | Retrieves students and filters by department |
-| How many students are there? | Retrieves students and counts the records |
+| Find students from CSE | Calls `get_students`, then filters by department |
+| Find third-year students | Calls `get_students`, then filters by year |
+| How many students are there? | Calls `get_students`, then counts the records |
 
-The AI agent must use the MCP tools to retrieve actual student information and must not invent student records.
+> **Rule:** The agent must use the MCP tools to get real student data and **must never invent student records**. If a tool returns an error or no result, the agent should say so honestly.
 
-## 8. Project Structure
+> **Note:** In v1.0 department/year filtering and counting are done by the agent after fetching all students. Dedicated filter endpoints (e.g. `GET /api/students?department=CSE`) are listed under Future Enhancements.
+
+### Example Interaction
+
+**User:** Show all students.
+
+1. **AI Agent** selects `get_students`.
+2. **MCP Server** calls `GET /api/students`.
+3. **REST API** returns the records.
+4. **AI Agent** replies:
+
+```text
+Here are the student records:
+
+1. Arun    - CSE - Year 3
+2. Priya   - ECE - Year 2
+3. Ravi    - IT  - Year 4
+4. Karthik - CSE - Year 3
+5. Divya   - ECE - Year 1
+
+Total Students: 5
+```
+
+## 9. Project Structure
 
 ```text
 StudentManagementAI/
@@ -166,96 +200,107 @@ StudentManagementAI/
 │   ├── Controllers/
 │   │   └── StudentsController.cs
 │   ├── Services/
+│   │   ├── IStudentService.cs
 │   │   └── StudentService.cs
-│   └── Program.cs
+│   ├── Program.cs
+│   └── appsettings.json
 │
 ├── StudentManagement.MCP/
 │   ├── Tools/
 │   │   └── StudentTools.cs
 │   ├── Services/
 │   │   └── StudentApiService.cs
-│   └── Program.cs
+│   ├── Program.cs
+│   └── appsettings.json          # API base URL lives here
 │
 ├── StudentManagement.Agent/
 │   ├── agent.py
 │   ├── requirements.txt
 │   └── .env.example
 │
+├── docs/
+│   └── architecture.md
+│
+├── .gitignore
 └── README.md
 ```
 
-## 9. Setup and Execution
+## 10. Setup and Execution
 
 ### Prerequisites
 
-Install the following:
-
 - .NET SDK
-- Python
+- Python 3.10 or later
 - Visual Studio or Visual Studio Code
 - Git
+- Node.js (only needed to run MCP Inspector)
 - Postman (optional)
+- An OpenAI API key
 
 ### Step 1: Run the REST API
 
-Navigate to the API project directory:
-
 ```bash
 cd StudentManagement.API
-```
-
-Run the application:
-
-```bash
 dotnet run
 ```
 
-Open the Swagger URL displayed in the terminal.
-
-Test the GET endpoints:
+Open the Swagger URL shown in the terminal and test:
 
 ```http
 GET /api/students
 GET /api/students/101
 ```
 
-### Step 2: Run the MCP Server
+Note the base URL and port the API is running on. The MCP server needs it.
 
-Navigate to the MCP project:
+### Step 2: Configure and Test the MCP Server
+
+Set the API base URL in `StudentManagement.MCP/appsettings.json` so it matches the URL from Step 1.
 
 ```bash
 cd StudentManagement.MCP
-```
-
-Run the MCP server using the configured transport.
-
-```bash
 dotnet run
 ```
 
-Verify that the MCP server starts successfully and exposes the student retrieval tools.
+Verify that the server starts and registers `get_students` and `get_student_by_id`. To inspect the tools interactively:
+
+```bash
+npx @modelcontextprotocol/inspector dotnet run --project StudentManagement.MCP
+```
+
+> **Transport note:** If the agent connects over **stdio**, the agent launches the MCP server itself, so you do not need to keep Step 2 running in a separate terminal. If you use an **HTTP** transport, start the MCP server first and point the agent to its URL. The REST API from Step 1 must be running in both cases.
 
 ### Step 3: Run the AI Agent
 
-Navigate to the agent project:
-
 ```bash
 cd StudentManagement.Agent
-```
-
-Create and activate a Python virtual environment, then install dependencies:
-
-```bash
 python -m venv venv
 ```
 
-Install the required packages:
+Activate the virtual environment:
+
+```bash
+# Windows
+venv\Scripts\activate
+
+# macOS / Linux
+source venv/bin/activate
+```
+
+Install dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Configure your OpenAI API key in the environment.
+Create your `.env` file from the template and add your key:
+
+```bash
+cp .env.example .env      # Windows: copy .env.example .env
+# then edit .env and set OPENAI_API_KEY=your_key_here
+```
+
+> Never commit `.env` to Git. Make sure it is listed in `.gitignore`.
 
 Run the agent:
 
@@ -263,59 +308,77 @@ Run the agent:
 python agent.py
 ```
 
-Ask questions such as:
+Try asking:
 
 ```text
 Show all students.
-
 Find student 101.
-
 Show all students from the CSE department.
 ```
 
-## 10. Testing
+## 11. Application Workflow
 
-The following test cases are included:
+1. Start the ASP.NET Core Web API.
+2. The API exposes `GET /api/students` and `GET /api/students/{id}`.
+3. Start the MCP Server (or let the agent launch it over stdio).
+4. The MCP Server registers `get_students` and `get_student_by_id`.
+5. Start the Python AI Agent and connect it to the MCP Server.
+6. The user asks a question.
+7. The agent selects the tool, the MCP Server calls the API, and the API returns the records.
+8. The agent displays the result.
+
+## 12. Testing
 
 | Test Case | Expected Result |
 |---|---|
-| Retrieve all students | Returns all student records |
-| Retrieve student by valid ID | Returns the requested student |
-| Retrieve student by invalid ID | Returns a student-not-found response |
-| Filter students by department | Displays matching students |
-| Count students | Returns the correct number of records |
+| Call `GET /api/students` | Returns all student records |
+| Call `GET /api/students/{valid id}` | Returns the requested student |
+| Call `GET /api/students/{invalid id}` | Returns `404` / student-not-found response |
+| Start MCP Server | Registers `get_students` and `get_student_by_id` |
+| Execute MCP tools (MCP Inspector) | Retrieves records through the REST API |
+| Ask agent to show all students | Displays all student information |
+| Ask agent for students from CSE | Displays only matching students |
+| Ask agent how many students exist | Returns the correct count |
+| Ask agent for a non-existent student | Replies that the student was not found, with no invented data |
+| API unavailable | Returns a meaningful error message |
 
-## 11. Future Enhancements
+## 13. Development Roadmap
 
-The project can be extended with additional functionality:
+- [ ] Create GitHub repository and project structure
+- [ ] Create Student model and sample data
+- [ ] Implement `GET /api/students` and `GET /api/students/{id}`
+- [ ] Test the API using Swagger
+- [ ] Create the C# MCP Server
+- [ ] Register `get_students` and `get_student_by_id` tools
+- [ ] Connect the MCP Server to the REST API
+- [ ] Test MCP tools using MCP Inspector
+- [ ] Develop the Python AI Agent
+- [ ] Connect the AI Agent to the MCP Server
+- [ ] Test natural-language queries
+- [ ] Complete documentation
 
-- Add POST API to register students.
-- Add PUT API to update student details.
-- Add DELETE API to remove student records.
-- Integrate PostgreSQL or SQL Server.
+## 14. Future Enhancements
+
+- Add filter endpoints (e.g. by department or year) so filtering happens in the API.
+- Add POST, PUT, and DELETE APIs to register, update, and remove students.
+- Integrate PostgreSQL or SQL Server for persistent storage.
 - Develop a React-based frontend.
 - Add authentication and authorization.
-- Deploy the MCP server and API.
+- Deploy the API and MCP server.
 
-## 12. Learning Outcomes
+## 15. Learning Outcomes
 
-This project demonstrates practical understanding of:
-
-- REST API development using ASP.NET Core.
-- C# application development.
-- MCP server creation.
-- MCP tool registration and execution.
-- AI agent development.
-- LLM-based tool selection.
-- API integration using HttpClient.
-- Communication between AI agents and external services.
+- REST API development using ASP.NET Core
+- C# programming fundamentals
+- HTTP GET operations and `HttpClient` integration
+- MCP server creation, tool registration, and execution
+- Python AI agent development with the OpenAI Agents SDK
+- LLM-based tool selection
+- Communication between AI agents and external services
 
 ---
 
 **Project Name:** Student Management AI Assistant
-
 **Project Type:** AI Agent and MCP Integration
-
 **Current Version:** 1.0 – Read-Only Student Information Retrieval
-
 **Primary Objective:** Demonstrate how an AI agent can retrieve application data through an MCP server connected to an ASP.NET Core REST API.
