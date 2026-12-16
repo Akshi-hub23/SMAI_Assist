@@ -8,3 +8,12 @@ __pycache__/
 .env
 .env.*
 !.env.example
+# Python
+venv/
+__pycache__/
+*.pyc
+.env
+
+# .NET
+bin/
+obj/

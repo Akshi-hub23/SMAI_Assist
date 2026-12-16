@@ -15,26 +15,75 @@ public class StudentApiService
 
     public async Task<string> GetStudentsAsync()
     {
-        using HttpResponseMessage response =
-            await _httpClient.GetAsync("api/students");
+        try
+        {
+            using HttpResponseMessage response =
+                await _httpClient.GetAsync("api/students");
 
-        response.EnsureSuccessStatusCode();
+            response.EnsureSuccessStatusCode();
 
-        return await response.Content.ReadAsStringAsync();
+            return await response.Content.ReadAsStringAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            return CreateErrorResponse(ex);
+        }
+        catch (TaskCanceledException)
+        {
+            return CreateTimeoutResponse();
+        }
     }
 
     public async Task<string> GetStudentByIdAsync(int id)
     {
-        using HttpResponseMessage response =
-            await _httpClient.GetAsync($"api/students/{id}");
-
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        try
         {
-            return $"Student with ID {id} was not found.";
+            using HttpResponseMessage response =
+                await _httpClient.GetAsync($"api/students/{id}");
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return $"Student with ID {id} was not found.";
+            }
+
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadAsStringAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            return CreateErrorResponse(ex);
+        }
+        catch (TaskCanceledException)
+        {
+            return CreateTimeoutResponse();
+        }
+    }
+
+    private static string CreateErrorResponse(HttpRequestException ex)
+    {
+        if (ex.StatusCode.HasValue)
+        {
+            return System.Text.Json.JsonSerializer.Serialize(new
+            {
+                status = "ERROR",
+                message = $"Student API returned HTTP {(int)ex.StatusCode.Value}."
+            });
         }
 
-        response.EnsureSuccessStatusCode();
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            status = "ERROR",
+            message = "Unable to connect to the Student API. Please check whether the API is running."
+        });
+    }
 
-        return await response.Content.ReadAsStringAsync();
+    private static string CreateTimeoutResponse()
+    {
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            status = "ERROR",
+            message = "The Student API request timed out. Please try again."
+        });
     }
 }
